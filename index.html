@@ -117,6 +117,7 @@
     <div class="toolbar" style="margin-top:10px">
       <div><label>게시 기간</label><select id="rankDays"><option value="0" selected>전체 기간</option><option value="365">1년 이내</option><option value="90">3개월 이내</option><option value="30">1개월 이내</option></select></div>
       <div><label>키워드</label><input type="text" id="rankQ" placeholder="예: kitchen, 다이소"></div>
+      <label class="check"><input type="checkbox" id="rankKo" checked> 🇰🇷 국내 영상만</label>
       <label class="check"><input type="checkbox" id="rankShop" checked> 🛒 쇼핑 영상만</label>
     </div>
     <div class="platbox">
@@ -408,6 +409,7 @@
 
   // ---------- Render ----------
   const PLAT = { tiktok: { ko: '🎵 틱톡', en: 'TikTok' }, instagram: { ko: '📸 인스타', en: 'Instagram' }, youtube: { ko: '▶️ 유튜브', en: 'YouTube' } };
+  const isKorean = (r) => /[\uac00-\ud7a3]/.test(`${r.caption || ''} ${r.author || ''}`.normalize('NFC'));
   const viral = (r) => r.followers > 0 ? r.views / r.followers : 0;
   const eng = (r) => r.views > 0 ? (r.likes + r.comments + r.shares) / r.views : 0;
   const fmt = (n) => n >= 1e8 ? (n / 1e8).toFixed(1) + '억' : n >= 1e4 ? (n / 1e4).toFixed(n >= 1e5 ? 0 : 1) + '만' : n >= 1e3 ? (n / 1e3).toFixed(1) + '천' : String(n || 0);
@@ -539,9 +541,9 @@
     }
     const d = new Date(rankData.updatedAt);
     $('#rankUpdated').textContent = `마지막 업데이트: ${d.toLocaleString('ko-KR')} · 매주 월요일 자동 갱신`;
-    const days = Number($('#rankDays').value), plats = new Set([...document.querySelectorAll('.rankPlat:checked')].map(x => x.value)), q = $('#rankQ').value.trim().toLowerCase(), shopOnly = $('#rankShop').checked;
+    const days = Number($('#rankDays').value), plats = new Set([...document.querySelectorAll('.rankPlat:checked')].map(x => x.value)), q = $('#rankQ').value.trim().toLowerCase(), shopOnly = $('#rankShop').checked, koOnly = $('#rankKo').checked;
     const cutoff = days > 0 ? Date.now() - days * 864e5 : 0;
-    let list = rankData.items.filter(r => (!cutoff || !r.date || new Date(r.date) >= cutoff) && plats.has(r.platform) && (!shopOnly || r.shop) &&
+    let list = rankData.items.filter(r => (!cutoff || !r.date || new Date(r.date) >= cutoff) && plats.has(r.platform) && (!shopOnly || r.shop) && (!koOnly || isKorean(r)) &&
       (!q || (r.caption || '').toLowerCase().includes(q) || (r.author || '').toLowerCase().includes(q)));
     if (rankSort === 'viral') list = list.filter(r => r.followers > 0);
     list.sort((a, b) => rankFns[rankSort](b) - rankFns[rankSort](a));
@@ -554,7 +556,7 @@
   $('#rankSort').querySelectorAll('button').forEach(b => b.onclick = () => {
     rankSort = b.dataset.v; $('#rankSort').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderRanking();
   });
-  ['#rankDays', '#rankQ', '#rankShop'].forEach(s => $(s).addEventListener('input', renderRanking));
+  ['#rankDays', '#rankQ', '#rankShop', '#rankKo'].forEach(s => $(s).addEventListener('input', renderRanking));
   // 플랫폼 체크 상태 기억
   const savedPlats = store.get('rankPlats', null);
   document.querySelectorAll('.rankPlat').forEach(c => {

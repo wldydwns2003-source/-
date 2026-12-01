@@ -1,33 +1,33 @@
 {
   "tiktokHashtags": [
-    "tiktokmademebuyit",
-    "amazonfinds",
-    "tiktokshopfinds",
-    "founditonamazon",
-    "gadgets",
-    "kitchengadgets",
-    "homegadgets",
-    "신기한물건"
+    "신기한물건",
+    "꿀템",
+    "살림템",
+    "다이소꿀템",
+    "쿠팡추천템",
+    "자취템",
+    "주방템",
+    "생활꿀템"
   ],
   "instagramHashtags": [
-    "amazonfinds",
-    "gadgets",
-    "kitchengadgets",
-    "신기한물건"
+    "살림템",
+    "다이소꿀템",
+    "신기한물건",
+    "쿠팡추천템"
   ],
   "tiktokPerHashtag": 18,
   "instagramPerHashtag": 12,
   "tiktokMaxUsd": 0.45,
   "instagramMaxUsd": 0.25,
   "youtubeQueries": [
-    "tiktok made me buy it",
-    "amazon finds",
-    "cool gadgets",
-    "kitchen gadgets",
     "신기한 물건",
     "다이소 꿀템",
     "쿠팡 추천템",
-    "살림템"
+    "살림템",
+    "자취템",
+    "주방템 추천",
+    "생활꿀템",
+    "알리 추천템"
   ],
   "youtubePerQuery": 50,
   "keepDays": 0,
@@ -94,5 +94,8 @@
     "produk",
     "갖고싶",
     "갖고 싶"
-  ]
+  ],
+  "youtubeRegion": "KR",
+  "youtubeLanguage": "ko",
+  "koreanOnly": true
 }

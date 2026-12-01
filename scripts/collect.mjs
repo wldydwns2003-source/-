@@ -51,7 +51,8 @@ async function collectYouTube() {
   const ids = new Map(); // videoId -> 검색어
   for (const q of cfg.youtubeQueries) {
     try {
-      const r = await yt('search', { part: 'id', type: 'video', q, order: 'viewCount', videoDuration: 'short', maxResults: cfg.youtubePerQuery || 50 });
+      const r = await yt('search', { part: 'id', type: 'video', q, order: 'viewCount', videoDuration: 'short', maxResults: cfg.youtubePerQuery || 50,
+        ...(cfg.youtubeRegion ? { regionCode: cfg.youtubeRegion } : {}), ...(cfg.youtubeLanguage ? { relevanceLanguage: cfg.youtubeLanguage } : {}) });
       for (const it of r.items || []) if (it.id?.videoId && !ids.has(it.id.videoId)) ids.set(it.id.videoId, q);
     } catch (e) { console.error(e.message); if (/quota|key|API/i.test(e.message)) break; }
   }
@@ -101,8 +102,11 @@ let prev = { items: [] };
 try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
 const map = new Map(prev.items.map(i => [i.id, i]));
 const now = new Date().toISOString();
+// 국내 영상만: 캡션이나 계정 이름에 한글이 있는 것
+const isKo = (n) => /[\uac00-\ud7a3]/.test(`${n.caption} ${n.author}`.normalize('NFC'));
 for (const n of fresh) {
   if (!n.views) continue;
+  if (cfg.koreanOnly && !isKo(n)) continue;
   const old = map.get(n.id);
   // 급상승 계산용: 직전 수집 때 조회수를 보관
   n.prevViews = old ? old.views : null;
