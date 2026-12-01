@@ -129,6 +129,7 @@ for (const n of fresh) {
 const cutoff = cfg.keepDays > 0 ? Date.now() - cfg.keepDays * 864e5 : 0; // 0 = 기간 제한 없음 (예전 대박 영상도 보관)
 const items = [...map.values()]
   .filter(i => !cutoff || !i.date || new Date(i.date) >= cutoff)
+  .filter(i => !cfg.koreanOnly || isKo(i)) // 국내 전용이면 예전 해외 영상은 정리
   .sort((a, b) => b.views - a.views)
   .slice(0, cfg.maxItems);
 await writeFile(OUT, JSON.stringify({ updatedAt: now, count: items.length, items }, null, 0));
