@@ -49,13 +49,22 @@ async function yt(path, params) {
 }
 async function collectYouTube() {
   const ids = new Map(); // videoId -> 검색어
+  let quotaHit = false;
   for (const q of cfg.youtubeQueries) {
-    try {
-      const r = await yt('search', { part: 'id', type: 'video', q, order: 'viewCount', videoDuration: 'short', maxResults: cfg.youtubePerQuery || 50,
-        ...(cfg.youtubeRegion ? { regionCode: cfg.youtubeRegion } : {}), ...(cfg.youtubeLanguage ? { relevanceLanguage: cfg.youtubeLanguage } : {}) });
-      for (const it of r.items || []) if (it.id?.videoId && !ids.has(it.id.videoId)) ids.set(it.id.videoId, q);
-    } catch (e) { console.error(e.message); if (/quota|key|API/i.test(e.message)) break; }
+    let pageToken = '';
+    for (let pg = 0; pg < (cfg.youtubePages || 1) && !quotaHit; pg++) {
+      try {
+        const r = await yt('search', { part: 'id', type: 'video', q, order: 'viewCount', videoDuration: 'short', maxResults: cfg.youtubePerQuery || 50,
+          ...(cfg.youtubeRegion ? { regionCode: cfg.youtubeRegion } : {}), ...(cfg.youtubeLanguage ? { relevanceLanguage: cfg.youtubeLanguage } : {}),
+          ...(pageToken ? { pageToken } : {}) });
+        for (const it of r.items || []) if (it.id?.videoId && !ids.has(it.id.videoId)) ids.set(it.id.videoId, q);
+        pageToken = r.nextPageToken;
+        if (!pageToken) break;
+      } catch (e) { console.error(e.message); if (/quota/i.test(e.message)) quotaHit = true; break; }
+    }
+    if (quotaHit) { console.log('유튜브 하루 한도 도달 → 여기까지 수집'); break; }
   }
+  console.log(`유튜브 검색 결과 ${ids.size}개`);
   const vids = [];
   const all = [...ids.keys()];
   for (let i = 0; i < all.length; i += 50) {
