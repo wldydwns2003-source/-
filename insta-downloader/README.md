@@ -67,6 +67,10 @@ Mac/Linux: `./run.sh`
 
 인스타 구조가 바뀌어 갑자기 안 되면 `run.bat`을 다시 실행하세요 (클라우드는 Render에서 **Manual Deploy → Restart**) — 실행할 때마다 다운로드 엔진(yt-dlp)을 최신으로 업데이트합니다.
 
+## 틱톡 원본 (snapwc 연동)
+틱톡의 업로드 원본(무압축)은 공개 경로로는 받을 수 없어서, 틱톡 링크는 기본으로 **snapwc**를 링크가 채워진 채로 열어 원본을 받습니다
+(snapwc가 지원하는 `?url=링크&autoparse=1` 주소 형식 사용). 앱 화면의 "틱톡은 snapwc에서 원본으로 바로 받기"를 끄면 이 앱에서 압축본으로 받습니다.
+
 ## 틱톡 화질 올리기 (선택)
 틱톡 웹은 로그인하지 않으면 720p까지만 주는 경우가 많습니다. 내 틱톡 계정으로 로그인한 상태로 받으면 더 높은 화질이 나올 수 있어요.
 1. PC 크롬에서 tiktok.com 로그인 → F12 → Application → Cookies → `https://www.tiktok.com` → **`sessionid`** 값 복사

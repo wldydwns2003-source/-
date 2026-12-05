@@ -64,12 +64,13 @@
     <button id="btn" class="grad" type="submit">받기</button>
   </form>
   <label class="opt"><input type="checkbox" id="clip"> 앱으로 돌아오면 복사한 링크 자동 다운로드</label>
+  <label class="opt"><input type="checkbox" id="snap"> 틱톡은 snapwc에서 원본으로 바로 받기</label>
 
   <div id="status"></div>
   <button id="save">📥 갤러리(사진)에 저장</button>
   <div id="lowq">
     <span id="lowqText"></span>
-    <a class="grad" href="https://snapwc.com/ko" target="_blank" rel="noopener">snapwc에서 원본 받기</a>
+    <a class="grad" id="snapLink" href="https://snapwc.com/ko/tiktok">snapwc에서 원본 받기</a>
   </div>
 
   <details>
@@ -97,6 +98,12 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 $('clip').checked = store.get('clip', false);
+$('snap').checked = store.get('snap', true);
+$('snap').onchange = e => store.set('snap', e.target.checked);
+
+// snapwc가 공식 지원하는 주소 형식: ?url=링크&autoparse=1 → 링크가 채워진 채로 바로 분석 시작
+const TIKTOK_RE = /^https?:\/\/([\w-]+\.)*(tiktok\.com|douyin\.com)\//i;
+const snapwcUrl = u => 'https://snapwc.com/ko/tiktok?url=' + encodeURIComponent(u) + '&autoparse=1';
 $('clip').onchange = e => store.set('clip', e.target.checked);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -125,6 +132,14 @@ async function download(raw) {
   if (!m) { setStatus('링크(https://...)가 아니에요.\n앱에서 공유 → "링크 복사" 후 다시 눌러 주세요.', 'err'); return; }
   const url = m[0].replace(/[.,)]+$/, '');
   if (busy) return;
+  $('snapLink').href = snapwcUrl(url);
+  if ($('snap').checked && TIKTOK_RE.test(url)) {
+    // 틱톡: snapwc로 바로 이동해서 원본으로 받기 (뒤로 가기로 돌아올 수 있음)
+    addHist(url, 'snapwc로 이동', true);
+    setStatus('<span class="spin"></span>snapwc에서 원본으로 받는 중… (링크가 자동으로 입력돼요)');
+    location.href = snapwcUrl(url);
+    return;
+  }
   setBusy(true); saveBtn.style.display = 'none'; $('lowq').style.display = 'none'; lastFiles = null;
   input.value = url;
   const t0 = Date.now();
@@ -182,8 +197,8 @@ async function download(raw) {
     else setStatus(`✅ 저장 완료: ${name}\n${resolution ? '화질 ' + resolution + ' · ' : ''}${count}개 · ${mb}MB`, 'ok');
     if (res.headers.get('X-TikTok')) {
       $('lowqText').innerHTML = res.headers.get('X-Low-Quality')
-        ? '⚠️ 이 틱톡 영상은 틱톡 웹에서 <b>720p까지만</b> 받을 수 있어요.<br>업로드 원본(무압축)이 필요하면 snapwc에서 받아 주세요. (링크는 이미 복사돼 있어요)'
-        : 'ℹ️ 틱톡이 <b>압축한 버전</b>으로 받았어요. 해상도는 같아도 원본보다 덜 선명할 수 있어요.<br>업로드 원본(무압축)이 필요하면 snapwc에서 받아 주세요. (링크는 이미 복사돼 있어요)';
+        ? '⚠️ 이 틱톡 영상은 틱톡 웹에서 <b>720p까지만</b> 받을 수 있어요.<br>업로드 원본(무압축)이 필요하면 아래 버튼을 누르세요. (링크가 자동으로 입력돼요)'
+        : 'ℹ️ 틱톡이 <b>압축한 버전</b>으로 받았어요. 해상도는 같아도 원본보다 덜 선명할 수 있어요.<br>업로드 원본(무압축)이 필요하면 아래 버튼을 누르세요. (링크가 자동으로 입력돼요)';
       $('lowq').style.display = 'block';
       try { await navigator.clipboard.writeText(url); } catch {}
     }
