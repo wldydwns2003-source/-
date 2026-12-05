@@ -473,9 +473,12 @@ def api_download():
     resp.headers["X-File-Count"] = str(len(files))
     if resolution:
         resp.headers["X-Resolution"] = resolution
+        w, h = map(int, resolution.split("x"))
+        if prefix.startswith("tiktok_") and min(w, h) < 1080:
+            resp.headers["X-Low-Quality"] = "1"  # 틱톡 웹이 1080p를 안 주는 영상
     if warning:
         resp.headers["X-Warning"] = quote(warning)
-    resp.headers["Access-Control-Expose-Headers"] = "Content-Disposition, X-File-Count, X-Warning, X-Resolution"
+    resp.headers["Access-Control-Expose-Headers"] = "Content-Disposition, X-File-Count, X-Warning, X-Resolution, X-Low-Quality"
     return resp
 
 
