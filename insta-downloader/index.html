@@ -68,9 +68,8 @@
   <div id="status"></div>
   <button id="save">📥 갤러리(사진)에 저장</button>
   <div id="lowq">
-    ⚠️ 이 틱톡 영상은 틱톡 웹에서 <b>720p까지만</b> 받을 수 있어요.<br>
-    1080p 원본이 필요하면 snapwc에서 받아 주세요. (링크는 이미 복사돼 있어요)
-    <a class="grad" href="https://snapwc.com/ko" target="_blank" rel="noopener">snapwc 열기</a>
+    <span id="lowqText"></span>
+    <a class="grad" href="https://snapwc.com/ko" target="_blank" rel="noopener">snapwc에서 원본 받기</a>
   </div>
 
   <details>
@@ -181,7 +180,10 @@ async function download(raw) {
     const resolution = (res.headers.get('X-Resolution') || '').replace(/^(\d+)x(\d+)$/, (_, w, h) => `${w}×${h}`);
     if (warn) setStatus(`저장됨: ${name} (${mb}MB)\n\n${warn}`, 'err');
     else setStatus(`✅ 저장 완료: ${name}\n${resolution ? '화질 ' + resolution + ' · ' : ''}${count}개 · ${mb}MB`, 'ok');
-    if (res.headers.get('X-Low-Quality')) {
+    if (res.headers.get('X-TikTok')) {
+      $('lowqText').innerHTML = res.headers.get('X-Low-Quality')
+        ? '⚠️ 이 틱톡 영상은 틱톡 웹에서 <b>720p까지만</b> 받을 수 있어요.<br>업로드 원본(무압축)이 필요하면 snapwc에서 받아 주세요. (링크는 이미 복사돼 있어요)'
+        : 'ℹ️ 틱톡이 <b>압축한 버전</b>으로 받았어요. 해상도는 같아도 원본보다 덜 선명할 수 있어요.<br>업로드 원본(무압축)이 필요하면 snapwc에서 받아 주세요. (링크는 이미 복사돼 있어요)';
       $('lowq').style.display = 'block';
       try { await navigator.clipboard.writeText(url); } catch {}
     }
