@@ -64,7 +64,7 @@
     <button id="btn" class="grad" type="submit">받기</button>
   </form>
   <label class="opt"><input type="checkbox" id="clip"> 앱으로 돌아오면 복사한 링크 자동 다운로드</label>
-  <label class="opt"><input type="checkbox" id="snap"> 틱톡은 snapwc에서 원본으로 바로 받기</label>
+  <label class="opt"><input type="checkbox" id="snap"> 틱톡은 snapwc로 열기 (원본, 보안문자 입력 필요)</label>
 
   <div id="status"></div>
   <button id="save">📥 갤러리(사진)에 저장</button>
@@ -98,8 +98,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 $('clip').checked = store.get('clip', false);
-$('snap').checked = store.get('snap', true);
-$('snap').onchange = e => store.set('snap', e.target.checked);
+$('snap').checked = store.get('snap2', false);
+$('snap').onchange = e => store.set('snap2', e.target.checked);
 
 // snapwc가 공식 지원하는 주소 형식: ?url=링크&autoparse=1 → 링크가 채워진 채로 바로 분석 시작
 const TIKTOK_RE = /^https?:\/\/([\w-]+\.)*(tiktok\.com|douyin\.com)\//i;
