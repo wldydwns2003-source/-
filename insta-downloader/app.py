@@ -289,6 +289,17 @@ def video_resolution(path: Path) -> str:
     return f"{m.group(1)}x{m.group(2)}" if m else ""
 
 
+def quality_score(files: list[Path]) -> int:
+    """화질 비교용 점수: 영상 한 개면 짧은 변의 픽셀 수(1080p=1080), 그 외(사진 등)는 최고점"""
+    if len(files) != 1:
+        return 99999
+    res = video_resolution(files[0])
+    if not res:
+        return 99999
+    w, h = map(int, res.split("x"))
+    return min(w, h)
+
+
 def has_audio(path: Path) -> bool:
     """영상 파일에 소리 트랙이 있는지 ffmpeg로 확인 (확인 불가면 True로 간주)"""
     if path.suffix.lower() not in VIDEO_EXTS:
@@ -326,6 +337,7 @@ def fetch(url: str) -> tuple[list[Path], Path, str, str]:
     workdir = Path(tempfile.mkdtemp(prefix="dl_"))
     errors = []
     silent_result: list[Path] | None = None
+    low_result: tuple[int, list[Path], str] | None = None
 
     if IG_RE.search(url):
         kind, shortcode = parse_url(url)
@@ -340,6 +352,7 @@ def fetch(url: str) -> tuple[list[Path], Path, str, str]:
             # 내 틱톡 계정으로 로그인돼 있으면 yt-dlp(로그인 상태의 틱톡 웹)를 먼저 시도
             order = ["ytdlp", "tikwm"] if TIKTOK_LOGGED_IN else ["tikwm", "ytdlp"]
 
+    base_prefix = prefix
     for method in order:
         sub = workdir / method
         sub.mkdir()
@@ -352,8 +365,16 @@ def fetch(url: str) -> tuple[list[Path], Path, str, str]:
                 files = fetch_with_instaloader(shortcode, sub)
             if files:
                 if not shortcode:  # 다른 사이트: 영상 ID를 파일 이름에
-                    prefix = f"{prefix}_{safe(files[0].stem.rsplit('_', 1)[0])}"
+                    prefix = f"{base_prefix}_{safe(files[0].stem.rsplit('_', 1)[0])}"
                 if not silent_files(files):
+                    score = quality_score(files)
+                    # 틱톡: 1080p 미만이면 다른 경로도 받아 보고 더 높은 화질을 고름
+                    if base_prefix == "tiktok" and score < 1080 and method != order[-1]:
+                        if not low_result or score > low_result[0]:
+                            low_result = (score, files, prefix)
+                        continue
+                    if low_result and low_result[0] > score:
+                        return low_result[1], workdir, low_result[2], ""
                     return files, workdir, prefix, ""
                 # 소리가 없음 → 다른 방법도 시도해 보고, 다 안 되면 이걸로
                 errors.append(f"{method}: 소리 없는 영상")
@@ -361,6 +382,8 @@ def fetch(url: str) -> tuple[list[Path], Path, str, str]:
         except Exception as e:  # noqa: BLE001
             errors.append(f"{method}: {e}")
 
+    if low_result:  # 다른 경로가 실패했으면 먼저 받은 것 사용
+        return low_result[1], workdir, low_result[2], ""
     if silent_result:
         return silent_result, workdir, prefix, SILENT_WARNING
 
