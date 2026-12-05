@@ -13,7 +13,6 @@
   IG_COOKIES   cookies.txt 내용 전체 (IG_SESSIONID 대신 써도 됨)
   TT_SESSIONID 틱톡 로그인 쿠키 중 sessionid 값 하나 (로그인 상태로 더 높은 화질 시도)
   TT_COOKIES   틱톡 cookies.txt 내용 전체 (TT_SESSIONID 대신 써도 됨)
-  ACCESS_KEY   접속 비밀번호 (남이 내 서버/계정을 쓰지 못하게)
 """
 from __future__ import annotations
 
@@ -31,7 +30,6 @@ from urllib.parse import quote
 from flask import Flask, Response, jsonify, request, send_from_directory
 
 BASE_DIR = Path(__file__).resolve().parent
-ACCESS_KEY = os.environ.get("ACCESS_KEY", "").strip()
 
 
 def _env(name: str) -> str:
@@ -425,13 +423,11 @@ def icon(size):
 
 @app.get("/api/config")
 def api_config():
-    return jsonify(needKey=bool(ACCESS_KEY))
+    return jsonify(ok=True)
 
 
 @app.get("/api/download")
 def api_download():
-    if ACCESS_KEY and request.headers.get("X-Key", "") != ACCESS_KEY:
-        return jsonify(error="비밀번호가 틀렸습니다.", needKey=True), 401
     url = request.args.get("url", "").strip()
     try:
         files, workdir, prefix, warning = fetch(url)

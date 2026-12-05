@@ -91,7 +91,7 @@ const RE = /https?:\/\/[^\s<>"']+/i;
 const $ = id => document.getElementById(id);
 const input = $('url'), btn = $('btn'), pasteBtn = $('paste'), saveBtn = $('save'), statusEl = $('status');
 const done = new Set();
-let busy = false, lastFiles = null, needKey = false;
+let busy = false, lastFiles = null;
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -118,15 +118,6 @@ function addHist(url, text, ok) {
 }
 function setBusy(b) { busy = b; btn.disabled = b; pasteBtn.disabled = b; }
 
-function getKey(force) {
-  let k = store.get('key', '');
-  if (force || !k) {
-    k = prompt('접속 비밀번호를 입력하세요') || '';
-    store.set('key', k);
-  }
-  return k;
-}
-
 async function download(raw) {
   const m = (raw || '').match(RE);
   if (!m) { setStatus('링크(https://...)가 아니에요.\n앱에서 공유 → "링크 복사" 후 다시 눌러 주세요.', 'err'); return; }
@@ -149,13 +140,7 @@ async function download(raw) {
   }, 500);
   setStatus('<span class="spin"></span>원본 가져오는 중…');
   try {
-    let res;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      res = await fetch('/api/download?url=' + encodeURIComponent(url),
-        { headers: needKey ? { 'X-Key': getKey(attempt > 0) } : {} });
-      if (res.status !== 401) break;
-      needKey = true;
-    }
+    const res = await fetch('/api/download?url=' + encodeURIComponent(url));
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
       throw new Error(j.error || `서버 오류 (${res.status})`);
@@ -253,7 +238,7 @@ window.addEventListener('focus', checkClipboard);
 
 // 서버 설정 확인 + 안드로이드 '공유'로 들어온 링크 처리
 (async () => {
-  try { needKey = (await (await fetch('/api/config')).json()).needKey; } catch {}
+  fetch('/api/config').catch(() => {});  // 서버 미리 깨우기
   const q = new URLSearchParams(location.search);
   const shared = [q.get('url'), q.get('text'), q.get('title')].filter(Boolean).join(' ');
   if (shared) {

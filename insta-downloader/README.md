@@ -11,7 +11,6 @@
 2. 상단 **New + → Blueprint** → 이 저장소 선택
    - Branch는 이 프로그램이 있는 브랜치를 선택하세요 (main에 합쳤다면 main)
 3. 입력칸이 나오면:
-   - `ACCESS_KEY`: 아무 비밀번호 (남이 내 서버를 못 쓰게 막음. 처음 접속할 때 한 번 입력)
    - `IG_COOKIES`: 일단 비워 두기 (아래 '다운로드가 안 될 때' 참고)
 4. **Apply** → 3~5분 기다리면 `https://insta-downloader-xxxx.onrender.com` 주소가 생깁니다
 5. 휴대폰 브라우저로 그 주소 접속 → 메뉴 → **홈 화면에 추가**

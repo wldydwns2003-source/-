@@ -7,8 +7,6 @@ services:
     dockerContext: ./insta-downloader
     healthCheckPath: /api/config
     envVars:
-      - key: ACCESS_KEY
-        sync: false
       - key: IG_SESSIONID
         sync: false
       - key: IG_COOKIES
