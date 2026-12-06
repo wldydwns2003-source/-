@@ -160,7 +160,8 @@ def fetch_with_ytdlp(url: str, outdir: Path, allow_playlist: bool = True) -> lis
     opts = {
         "outtmpl": str(outdir / "%(id)s_%(playlist_index|1)s.%(ext)s"),
         # 최고 화질 영상 + 최고 음질 → 합치기(재인코딩 없음). ffmpeg 없으면 단일 파일 중 최고.
-        "format": "bv*+ba/b" if ff else "b",
+        # 영상이 들어 있는 포맷만 (소리만 있는 mp3 등은 제외)
+        "format": "bv*+ba/b[vcodec!=?none]" if ff else "b[vcodec!=?none]",
         # 해상도가 가장 높은 것 우선. 같은 해상도면 H.264/AAC(휴대폰·캡컷 호환) 우선.
         "format_sort": ["res", "fps", "vcodec:h264", "acodec:aac"],
         "merge_output_format": "mp4",
@@ -287,13 +288,20 @@ def video_resolution(path: Path) -> str:
     return f"{m.group(1)}x{m.group(2)}" if m else ""
 
 
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
+
+
 def quality_score(files: list[Path]) -> int:
-    """화질 비교용 점수: 영상 한 개면 짧은 변의 픽셀 수(1080p=1080), 그 외(사진 등)는 최고점"""
+    """화질 비교용 점수: 영상 한 개면 짧은 변의 픽셀 수(1080p=1080), 사진 여러 장은 최고점,
+    소리만 있는 파일(mp3 등)이나 영상 트랙이 없는 파일은 -1 (절대 선택 안 됨)"""
     if len(files) != 1:
         return 99999
-    res = video_resolution(files[0])
-    if not res:
+    f = files[0]
+    if f.suffix.lower() in IMAGE_EXTS:
         return 99999
+    res = video_resolution(f)
+    if not res:
+        return -1
     w, h = map(int, res.split("x"))
     return min(w, h)
 
@@ -364,8 +372,11 @@ def fetch(url: str) -> tuple[list[Path], Path, str, str]:
             if files:
                 if not shortcode:  # 다른 사이트: 영상 ID를 파일 이름에
                     prefix = f"{base_prefix}_{safe(files[0].stem.rsplit('_', 1)[0])}"
+                score = quality_score(files)
+                if score < 0:  # 영상 없이 소리만 받아짐 → 실패로 보고 다른 경로 시도
+                    errors.append(f"{method}: 영상 없이 소리만 받아짐")
+                    continue
                 if not silent_files(files):
-                    score = quality_score(files)
                     # 틱톡: 1080p 미만이면 다른 경로도 받아 보고 더 높은 화질을 고름
                     if base_prefix == "tiktok" and score < 1080 and method != order[-1]:
                         if not low_result or score > low_result[0]:
