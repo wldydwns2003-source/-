@@ -37,6 +37,11 @@
   #status { min-height: 24px; margin: 18px 4px 10px; font-size: 15px; white-space: pre-wrap; word-break: break-word; }
   #status.ok { color: var(--ok); } #status.err { color: var(--err); }
   #save { display: none; width: 100%; height: 56px; background: var(--ok); color: #fff; }
+  #tapdl { display: none; position: fixed; inset: 0; z-index: 50; border: 0; border-radius: 0; width: 100%;
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(20, 18, 17, .94); color: #fff; font-size: 22px; font-weight: 800; }
+  #tapdl small { font-size: 14px; font-weight: 500; opacity: .8; }
+  #tapdl .big { padding: 26px 34px; border-radius: 20px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
   #lowq { display: none; margin: 10px 0 0; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--accent-2); font-size: 14px; }
   #lowq a { display: block; margin-top: 10px; padding: 12px; border-radius: 12px; text-align: center; font-weight: 700; color: #fff; text-decoration: none; }
   .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent);
@@ -66,6 +71,7 @@
   <label class="opt"><input type="checkbox" id="clip"> 앱으로 돌아오면 복사한 링크 자동 다운로드</label>
   <label class="opt"><input type="checkbox" id="snap"> 틱톡은 snapwc로 열기 (원본, 보안문자 입력 필요)</label>
 
+  <button id="tapdl" type="button"><span class="big">📋 탭하면 바로 다운로드</span><small>복사한 링크를 받으려면 화면을 한 번 터치하세요 · 아무 데나 탭</small></button>
   <div id="status"></div>
   <button id="save">📥 갤러리(사진)에 저장</button>
   <div id="lowq">
@@ -97,14 +103,14 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
-$('clip').checked = store.get('clip', false);
+$('clip').checked = store.get('clip2', true);
 $('snap').checked = store.get('snap2', false);
 $('snap').onchange = e => store.set('snap2', e.target.checked);
 
 // snapwc가 공식 지원하는 주소 형식: ?url=링크&autoparse=1 → 링크가 채워진 채로 바로 분석 시작
 const TIKTOK_RE = /^https?:\/\/([\w-]+\.)*(tiktok\.com|douyin\.com)\//i;
 const snapwcUrl = u => 'https://snapwc.com/ko/tiktok?url=' + encodeURIComponent(u) + '&autoparse=1';
-$('clip').onchange = e => store.set('clip', e.target.checked);
+$('clip').onchange = e => store.set('clip2', e.target.checked);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
@@ -224,13 +230,36 @@ input.addEventListener('paste', e => {
 });
 
 // 앱으로 돌아왔을 때 새 링크 자동 다운로드 (선택)
+// 앱으로 돌아왔을 때 복사한 링크 자동 다운로드
+// 1) 클립보드를 읽을 수 있으면 바로 다운로드
+// 2) 브라우저가 터치 전 읽기를 막으면 → 화면 전체 '탭하면 바로 다운로드' 버튼 (한 번 터치로 다운로드)
+let checking = false;
+const tapdl = $('tapdl');
+function showTap(show) { tapdl.style.display = show ? 'flex' : 'none'; }
 async function checkClipboard() {
-  if (!$('clip').checked || busy || document.visibilityState !== 'visible' || !navigator.clipboard?.readText) return;
+  if (!$('clip').checked || busy || checking || document.visibilityState !== 'visible') return;
+  if (!navigator.clipboard?.readText) { showTap(true); return; }
+  checking = true;
   try {
     const m = (await navigator.clipboard.readText()).match(RE);
-    if (m && !done.has(m[0])) download(m[0]);
-  } catch {}
+    if (m && !done.has(m[0])) { showTap(false); download(m[0]); }
+  } catch {
+    showTap(true);  // 읽기가 막힘 → 한 번 터치하면 받기
+  } finally {
+    checking = false;
+  }
 }
+tapdl.onclick = async () => {
+  showTap(false);
+  try {
+    const text = await navigator.clipboard.readText();
+    const m = text.match(RE);
+    if (m) download(m[0]);
+    else setStatus('복사된 링크가 없어요. 앱에서 공유 → "링크 복사"를 먼저 해 주세요.', 'err');
+  } catch {
+    setStatus('클립보드 접근이 막혀 있어요. 입력칸을 길게 눌러 붙여넣어 주세요.', 'err'); input.focus();
+  }
+};
 document.addEventListener('visibilitychange', checkClipboard);
 // 앱을 열거나 돌아올 때마다 서버를 미리 깨워 둠
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fetch('/api/config').catch(() => {}); });
@@ -244,6 +273,8 @@ window.addEventListener('focus', checkClipboard);
   if (shared) {
     history.replaceState(null, '', '/');
     download(shared);
+  } else {
+    checkClipboard();
   }
 })();
 </script>
