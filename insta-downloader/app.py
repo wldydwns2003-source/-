@@ -13,6 +13,7 @@
   IG_COOKIES   cookies.txt 내용 전체 (IG_SESSIONID 대신 써도 됨)
   TT_SESSIONID 틱톡 로그인 쿠키 중 sessionid 값 하나 (로그인 상태로 더 높은 화질 시도)
   TT_COOKIES   틱톡 cookies.txt 내용 전체 (TT_SESSIONID 대신 써도 됨)
+  YT_COOKIES   유튜브 cookies.txt 내용 전체 (클라우드 서버에서 "로봇 확인"으로 막힐 때)
 """
 from __future__ import annotations
 
@@ -54,6 +55,8 @@ def _build_cookie_file() -> Path:
     elif _env("TT_SESSIONID"):
         # 틱톡은 같은 값을 여러 이름으로 씀
         parts.append(_session_lines(".tiktok.com", _env("TT_SESSIONID"), ("sessionid", "sessionid_ss", "sid_tt")))
+    if _env("YT_COOKIES"):
+        parts.append(_env("YT_COOKIES"))
     if not parts:
         return local  # 존재하지 않는 경로 → 쿠키 없이 동작
     path = Path(tempfile.gettempdir()) / "dl_cookies.txt"
@@ -401,9 +404,10 @@ def fetch(url: str) -> tuple[list[Path], Path, str, str]:
     msg = re.sub(r"\x1b\[[0-9;]*m", "", msg)
     if "Unsupported URL" in msg:
         msg = "지원하지 않는 사이트이거나 영상이 없는 페이지입니다.\n\n상세: " + msg
-    elif re.search(r"Sign in to confirm|not a bot", msg, re.I):
-        msg = ("유튜브가 이 서버를 로봇으로 의심해 막았습니다. (클라우드 서버에서 자주 생겨요) "
-               "잠시 후 다시 해 보거나 PC 버전을 써 주세요.\n\n상세: " + msg)
+    elif re.search(r"Sign in to confirm|not a bot|Failed to extract any player response", msg, re.I):
+        msg = ("유튜브가 이 서버를 로봇으로 의심해 막았어요. (클라우드 서버에서 자주 생겨요)\n"
+               "Render 설정에 YT_COOKIES(유튜브 로그인 쿠키)를 넣으면 해결돼요. 방법은 README 참고."
+               + "\n\n상세: " + msg)
     elif re.search(r"login|401|403|private|rate|Please wait", msg, re.I):
         msg = ("사이트가 로그인을 요구하거나 요청을 막았습니다. 비공개 게시물이거나 요청이 너무 많을 수 있어요. "
                "인스타라면 Render 설정에 IG_SESSIONID(로그인 쿠키)를 넣어 주세요.\n\n상세: " + msg)

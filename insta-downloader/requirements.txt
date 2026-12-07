@@ -1,5 +1,6 @@
 flask>=3.0
-yt-dlp>=2025.1.1
+yt-dlp[default]>=2025.11.12
+deno>=2.5   # 유튜브 다운로드에 필요한 JavaScript 실행기
 instaloader>=4.13
 imageio-ffmpeg>=0.5
 gunicorn>=22.0
