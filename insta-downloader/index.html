@@ -109,7 +109,7 @@ $('snap').onchange = e => store.set('snap2', e.target.checked);
 
 // snapwc가 공식 지원하는 주소 형식: ?url=링크&autoparse=1 → 링크가 채워진 채로 바로 분석 시작
 const TIKTOK_RE = /^https?:\/\/([\w-]+\.)*(tiktok\.com|douyin\.com)\//i;
-const snapwcUrl = u => 'https://snapwc.com/ko/tiktok?url=' + encodeURIComponent(u) + '&autoparse=1';
+const snapwcUrl = u => 'https://snapwc.com/ko' + (TIKTOK_RE.test(u) ? '/tiktok' : '') + '?url=' + encodeURIComponent(u) + '&autoparse=1';
 $('clip').onchange = e => store.set('clip2', e.target.checked);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -190,6 +190,7 @@ async function download(raw) {
       $('lowqText').innerHTML = res.headers.get('X-Low-Quality')
         ? '⚠️ 이 틱톡 영상은 틱톡 웹에서 <b>720p까지만</b> 받을 수 있어요.<br>업로드 원본(무압축)이 필요하면 아래 버튼을 누르세요. (링크가 자동으로 입력돼요)'
         : 'ℹ️ 틱톡이 <b>압축한 버전</b>으로 받았어요. 해상도는 같아도 원본보다 덜 선명할 수 있어요.<br>업로드 원본(무압축)이 필요하면 아래 버튼을 누르세요. (링크가 자동으로 입력돼요)';
+      $('snapLink').textContent = 'snapwc에서 원본 받기';
       $('lowq').style.display = 'block';
       try { await navigator.clipboard.writeText(url); } catch {}
     }
@@ -197,6 +198,10 @@ async function download(raw) {
     done.add(url);
   } catch (e) {
     setStatus('❌ ' + e.message, 'err');
+    // 이 앱 서버에서 막힌 링크(유튜브 로봇 확인 등) → snapwc에서 링크가 채워진 채로 바로 받기
+    $('lowqText').innerHTML = '이 링크는 이 앱 서버에서 막혔어요. <b>snapwc에서 받을 수 있어요.</b> (링크가 자동으로 입력돼요)';
+    $('snapLink').textContent = 'snapwc에서 받기';
+    $('lowq').style.display = 'block';
     addHist(url, '실패', false);
   } finally {
     clearInterval(tick);
