@@ -1,7 +1,7 @@
 {
   "name": "SNS 이미지 검색",
   "short_name": "SNS검색",
-  "description": "캡처한 사진을 유튜브·틱톡·인스타에서 검색",
+  "description": "동영상·캡처 사진으로 인스타·틱톡·유튜브 원본 영상 찾기",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -20,7 +20,7 @@
       "title": "title",
       "text": "text",
       "url": "url",
-      "files": [{ "name": "image", "accept": ["image/*"] }]
+      "files": [{ "name": "image", "accept": ["video/*", "image/*"] }]
     }
   }
 }

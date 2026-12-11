@@ -1,6 +1,6 @@
 // 공유 대상(Share Target)으로 받은 이미지를 캐시에 잠깐 보관했다가 페이지로 넘겨줍니다.
 const SHARE_CACHE = 'shared-image';
-const APP_CACHE = 'sns-lens-v8';
+const APP_CACHE = 'sns-lens-v9';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (e) => {
       const file = form.get('image');
       const cache = await caches.open(SHARE_CACHE);
       if (file && typeof file !== 'string') {
-        await cache.put('./shared-image', new Response(file, { headers: { 'content-type': file.type || 'image/png' } }));
+        await cache.put('./shared-image', new Response(file, { headers: { 'content-type': file.type || 'application/octet-stream' } }));
       }
       return Response.redirect('./?shared=1', 303);
     })());
