@@ -76,7 +76,6 @@
     </div>
     <img id="preview" class="preview hidden" alt="고른 장면">
     <button class="btn hidden" id="findBtn">🔍 이 영상 원본 찾기</button>
-    <button class="btn ghost hidden" id="shareBtn">📤 구글 렌즈 앱으로 보내기</button>
     <button class="btn ghost hidden" id="changeBtn">다른 영상 · 사진</button>
     <div class="status" id="status"></div>
   </section>
@@ -85,13 +84,13 @@
     <b>찾는 방법</b>
     <ol class="small">
       <li>동영상을 올리면 장면들이 자동으로 뽑혀요. <b>물건이 크게 보이는 장면</b>을 고르세요 (원하는 장면이 없으면 영상을 멈추고 <b>📸</b>)</li>
-      <li><b>🔍 이 영상 원본 찾기</b> → 구글 이미지 검색 결과가 바로 열려요. 결과가 이상하면 다른 장면으로 다시 찾아보세요</li>
+      <li><b>🔍 이 영상 원본 찾기</b> → 공유 목록에서 <b>Google 렌즈</b>(또는 <b>Google</b>) 선택</li>
       <li>렌즈 결과 위 검색창에 <span class="kw">instagram</span> <span class="kw">tiktok</span> <span class="kw">youtube</span> 중 하나를 추가하면 그 SNS 게시물만 나와요</li>
-      <li>영역을 직접 맞추고 싶으면 <b>📤 구글 렌즈 앱으로 보내기</b> → 네모 칸을 물건에 맞추기</li>
+      <li>렌즈 화면에서 네모 칸을 <b>물건에만</b> 맞추면 더 잘 찾아요. 결과가 이상하면 다른 장면으로 다시</li>
     </ol>
     처음 한 번: 크롬 ⋮ → <b>앱 설치</b> 해두면 동영상·스크린샷 공유 목록에 <b>SNS검색</b>이 생겨요.
   </section>
-  <p class="small" style="text-align:center">버전 v9</p>
+  <p class="small" style="text-align:center">버전 v10</p>
 </div>
 
 <script>
@@ -119,7 +118,7 @@ function setStatus(msg, err = false) {
   $('status').className = 'status' + (err ? ' err' : '');
 }
 function showResultUI() {
-  ['findBtn', 'shareBtn', 'changeBtn'].forEach((id) => $(id).classList.remove('hidden'));
+  ['findBtn', 'changeBtn'].forEach((id) => $(id).classList.remove('hidden'));
   ['drop', 'pasteBtn', 'pasteBox', 'galleryBtn'].forEach((id) => $(id).classList.add('hidden'));
 }
 function setImage(file) {
@@ -206,36 +205,19 @@ function setMedia(file) {
 $('fileInput').onchange = (e) => { if (e.target.files[0]) setMedia(e.target.files[0]); e.target.value = ''; };
 $('changeBtn').onclick = () => $('fileInput').click();
 
-// ---------- 구글 렌즈 검색 결과 바로 열기 ----------
-$('findBtn').onclick = () => {
+// ---------- 고른 장면을 구글 렌즈 앱으로 공유 ----------
+// (구글은 다른 사이트에서 직접 올리는 것을 막아서, 폰의 공유 메뉴로 렌즈 앱에 넘깁니다)
+$('findBtn').onclick = async () => {
   if (!currentFile) return setStatus('장면을 먼저 골라주세요.', true);
-  const form = document.createElement('form');
-  form.action = 'https://lens.google.com/v3/upload';
-  form.method = 'POST';
-  form.enctype = 'multipart/form-data';
-  form.target = '_blank';
-  const input = document.createElement('input');
-  input.type = 'file'; input.name = 'encoded_image';
-  const dt = new DataTransfer();
-  dt.items.add(new File([currentFile], 'scene.jpg', { type: currentFile.type || 'image/jpeg' }));
-  input.files = dt.files;
-  form.appendChild(input);
-  document.body.appendChild(form);
-  form.submit();
-  form.remove();
-  setStatus('구글 결과에서 같은 영상이 안 보이면: 다른 장면으로 다시 찾거나, 결과 위 검색창에 instagram / tiktok / youtube 를 추가해 보세요.');
-};
-
-// ---------- 렌즈 앱으로 공유 (영역 직접 맞추기) ----------
-$('shareBtn').onclick = async () => {
-  if (!currentFile) return;
   const type = currentFile.type || 'image/jpeg';
-  const file = new File([currentFile], 'capture.' + (type.split('/')[1] || 'jpg'), { type });
+  const file = new File([currentFile], 'scene.' + (type.split('/')[1] || 'jpg'), { type });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); }
-    catch (e) { if (e.name !== 'AbortError') setStatus('공유 실패: ' + e.message, true); }
+    try {
+      await navigator.share({ files: [file] });
+      setStatus('렌즈 결과 위 검색창에 instagram / tiktok / youtube 를 추가하면 그 SNS 게시물만 나와요.\n안 나오면 다른 장면으로 다시 찾아보세요.');
+    } catch (e) { if (e.name !== 'AbortError') setStatus('공유 실패: ' + e.message, true); }
   } else {
-    setStatus('이 브라우저는 사진 공유를 지원하지 않아요. 🔍 버튼을 써주세요.', true);
+    setStatus('이 브라우저는 사진 공유를 지원하지 않아요. 안드로이드 크롬에서 열어주세요.', true);
   }
 };
 
