@@ -42,17 +42,33 @@
   .hist .h { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; }
   .hist pre { white-space: pre-wrap; font-family: inherit; color: var(--muted); margin: 6px 0 0; }
   .hidden { display: none !important; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+    min-height: 120px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); padding: 14px; cursor: pointer; }
+  .drop b { color: var(--text); font-size: 15px; }
+  .drop.over { border-color: var(--accent); background: rgba(255,59,92,.08); color: var(--text); }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-top: 10px; }
+  .thumbs img { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 6px; background: #000; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>✍️ <span>쇼츠 대본</span> 생성기</h1>
-  <div class="sub">아이템만 넣으면 내 쇼츠 말투 그대로 대본을 써 줍니다. · <a href="../index.html">← 아이템 검색기</a></div>
+  <div class="sub">영상이나 아이템만 넣으면 내 쇼츠 말투 그대로 대본을 써 줍니다. · <a href="../index.html">← 아이템 검색기</a></div>
 
   <div class="card">
-    <h2>1. 아이템</h2>
+    <h2>1. 아이템 영상 (선택)</h2>
+    <label class="drop" id="drop" for="mediaInput">
+      <span style="font-size:28px">🎬</span>
+      <b>틱톡·인스타 영상 / 캡처 올리기</b>
+      <span class="small">클릭해서 고르기 · 여러 개 끌어다 놓기 · 캡처 후 Ctrl+V — 영상을 보고 아이템과 사용법을 알아서 파악해요</span>
+    </label>
+    <input type="file" id="mediaInput" accept="video/*,image/*" multiple class="hidden">
+    <div class="thumbs" id="thumbs"></div>
+    <div class="btns hidden" id="mediaBtns"><span class="small" id="mediaInfo"></span><button id="mediaClear">영상 지우기</button></div>
+
+    <h2 style="margin-top:16px">2. 아이템 정보 <span class="small">(영상을 올렸으면 비워도 돼요)</span></h2>
     <div class="row">
-      <div><label>아이템 이름 *</label><input id="item" type="text" placeholder="예) 다이소 실리콘 배수구 거름망"></div>
+      <div><label>아이템 이름</label><input id="item" type="text" placeholder="예) 다이소 실리콘 배수구 거름망"></div>
       <div><label>구매처</label><input id="shop" type="text" value="다이소" placeholder="다이소 / 쿠팡 / 올리브영 ..."></div>
     </div>
     <label>특징 · 사용법 · 장점 (아는 만큼, 짧게 적어도 됨)</label>
@@ -84,7 +100,7 @@
 
   <div class="card">
     <details id="exBox">
-      <summary>2. 내 대본 예시 (말투 학습용) — <span id="exCount"></span>개</summary>
+      <summary>3. 내 대본 예시 (말투 학습용) — <span id="exCount"></span>개</summary>
       <p class="small">여기 있는 대본의 말투·구조·길이를 그대로 따라 씁니다. 잘 터진 대본을 계속 추가하면 결과가 더 비슷해져요. 브라우저에만 저장됩니다.</p>
       <label>제목</label><input id="exTitle" type="text" placeholder="예) 30년 세탁소 사장님이 알려준 운동화 세탁 꿀팁">
       <label>대본</label><textarea id="exBody" placeholder="대본 전체를 붙여넣기"></textarea>
@@ -95,7 +111,7 @@
 
   <div class="card">
     <details>
-      <summary>3. 만든 대본 기록</summary>
+      <summary>4. 만든 대본 기록</summary>
       <div class="btns"><button id="histClear">기록 지우기</button></div>
       <div id="histList"></div>
     </details>
@@ -149,6 +165,11 @@ const SYSTEM_PROMPT = `너는 한국 유튜브 쇼핑 쇼츠(15~30초) 대본 �
 - 맞춤법은 올바르게 (예시는 자동자막이라 오타가 있을 수 있음).
 - 사용자가 준 특징만 근거로 쓰고, 효능·수치·가격을 지어내지 않는다. 의학적 효과나 "100% 제거" 같은 과장 단정은 쓰지 않는다.
 - 여러 개를 요청받으면 등장인물·권위자·문제 상황을 서로 다르게 바꿔 쓴다.
+
+[영상 장면이 첨부된 경우]
+- 장면들을 보고 이 물건이 무엇인지, 어떤 문제를 어떻게 해결하는지(사용 순서, 전후 변화)를 파악해서 그걸 대본의 근거로 쓴다. 장면에 보이지 않는 기능은 지어내지 않는다.
+- 사용자가 적은 아이템 정보가 있으면 그것을 우선한다.
+- 출력 맨 앞에 "아이템: (물건 이름) — (영상에서 보이는 사용법 한 줄)" 을 쓰고 "---" 줄로 구분한 뒤 대본들을 쓴다.
 
 [출력 형식] 대본마다 아래 형식으로만 출력하고, 앞뒤에 다른 설명은 쓰지 않는다. 대본 사이는 "---" 한 줄로 구분.
 제목: (예시 제목 스타일. 권위자/결과/구매처를 넣고 40자 이내)
@@ -217,13 +238,76 @@ function buildUserPrompt() {
 
 위 예시와 똑같은 말투·구조·길이로 아래 아이템 대본을 ${$("count").value}개 써 줘.
 
-아이템: ${$("item").value.trim()}
+아이템: ${$("item").value.trim() || (media.length ? "(첨부한 영상 장면을 보고 파악)" : "")}
 구매처: ${$("shop").value.trim() || "다이소"}
-특징·사용법: ${$("feat").value.trim() || "(따로 없음 — 아이템 이름으로 알 수 있는 일반적인 사용법만 쓰고 지어내지 말 것)"}
+특징·사용법: ${$("feat").value.trim() || (media.length ? "(영상 장면에서 보이는 사용법을 근거로)" : "(따로 없음 — 아이템 이름으로 알 수 있는 일반적인 사용법만 쓰고 지어내지 말 것)")}
 등장인물: ${$("who").value || "자동 (대본마다 다르게)"}
 마무리 멘트: ${$("cta").value}
 ${$("extra").value.trim() ? "추가 요청: " + $("extra").value.trim() : ""}`;
 }
+
+// ---------- 영상/캡처 → 장면 뽑기 ----------
+let media = [];   // { name, frames: [jpeg base64] }
+const MAX_FRAMES = 16;
+function toJpeg(src, w, h) {
+  const sc = Math.min(1, 768 / Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+}
+async function framesFromVideo(file, n = 6) {
+  const v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("이 영상 형식은 브라우저가 열지 못해요. 장면을 캡처해서 Ctrl+V 해 주세요")); setTimeout(() => rej(new Error("영상 읽기 시간 초과")), 15000); });
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = Math.min(v.duration - 0.1, v.duration * (0.06 + i * 0.88 / (n - 1)));
+    await new Promise((res) => { const f = () => { v.removeEventListener("seeked", f); setTimeout(res, 50); }; v.addEventListener("seeked", f); v.currentTime = Math.max(0, t); setTimeout(res, 4000); });
+    if (v.videoWidth) out.push(toJpeg(v, v.videoWidth, v.videoHeight));
+  }
+  URL.revokeObjectURL(v.src);
+  return out;
+}
+async function framesFromImage(file) {
+  const bmp = await createImageBitmap(file);
+  return [toJpeg(bmp, bmp.width, bmp.height)];
+}
+function renderMedia() {
+  const all = media.flatMap((m) => m.frames);
+  $("thumbs").innerHTML = all.map((b) => `<img src="data:image/jpeg;base64,${b}" alt="">`).join("");
+  $("mediaBtns").classList.toggle("hidden", !media.length);
+  $("mediaInfo").textContent = media.length ? `파일 ${media.length}개 · 장면 ${all.length}개` : "";
+}
+async function addMedia(files) {
+  files = [...files].filter((f) => /^(video|image)\//.test(f.type));
+  if (!files.length) return setStatus("동영상이나 사진 파일을 올려 주세요.", true);
+  for (const f of files) {
+    setStatus(`"${f.name}" 장면 뽑는 중…`);
+    try {
+      const used = media.reduce((a, m) => a + m.frames.length, 0);
+      if (used >= MAX_FRAMES) { setStatus(`장면은 최대 ${MAX_FRAMES}개까지예요.`, true); break; }
+      let frames = f.type.startsWith("video/") ? await framesFromVideo(f) : await framesFromImage(f);
+      frames = frames.slice(0, MAX_FRAMES - used);
+      if (!frames.length) throw new Error("장면을 뽑지 못했어요");
+      media.push({ name: f.name, frames });
+      renderMedia();
+      setStatus("✅ 장면 준비 완료. 대본 만들기를 누르세요.");
+    } catch (e) { setStatus(`"${f.name}": ${e.message}`, true); }
+  }
+}
+$("mediaInput").onchange = (e) => { addMedia(e.target.files); e.target.value = ""; };
+$("mediaClear").onclick = () => { media = []; renderMedia(); setStatus(""); };
+let dragDepth = 0;
+const isFileDrag = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+document.addEventListener("dragenter", (e) => { if (isFileDrag(e)) { dragDepth++; $("drop").classList.add("over"); } });
+document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("drop").classList.remove("over"); } });
+document.addEventListener("dragover", (e) => { if (isFileDrag(e)) e.preventDefault(); });
+document.addEventListener("drop", (e) => { if (!isFileDrag(e)) return; e.preventDefault(); dragDepth = 0; $("drop").classList.remove("over"); addMedia(e.dataTransfer.files); });
+document.addEventListener("paste", (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter((f) => /^(video|image)\//.test(f.type));
+  if (files.length) { e.preventDefault(); addMedia(files); }
+});
 
 let AnthropicSDK = null;
 async function getSDK() {
@@ -234,10 +318,10 @@ async function getSDK() {
 $("go").onclick = async () => {
   const apiKey = localStorage.getItem(LS.key) || $("key").value.trim();
   if (!apiKey) { $("keyBox").open = true; return setStatus("먼저 맨 아래 ⚙️ 에서 Claude API 키를 저장하세요.", true); }
-  if (!$("item").value.trim()) return setStatus("아이템 이름을 입력하세요.", true);
+  if (!$("item").value.trim() && !media.length) return setStatus("영상을 올리거나 아이템 이름을 입력하세요.", true);
 
   $("go").disabled = true; $("stop").classList.remove("hidden"); $("result").innerHTML = "";
-  setStatus("대본 쓰는 중... (보통 10~30초)");
+  setStatus(media.length ? "영상 보고 아이템 파악 + 대본 쓰는 중... (보통 20~40초)" : "대본 쓰는 중... (보통 10~30초)");
   let text = "";
   try {
     const Anthropic = await getSDK();
@@ -250,7 +334,13 @@ $("go").onclick = async () => {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: buildUserPrompt() }],
+      messages: [{ role: "user", content: [
+        ...media.flatMap((m, i) => [
+          { type: "text", text: `[영상 ${i + 1}: ${m.name} — 장면 ${m.frames.length}개, 시간 순서]` },
+          ...m.frames.map((data) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } })),
+        ]),
+        { type: "text", text: buildUserPrompt() },
+      ] }],
     });
     currentStream.on("text", (delta) => { text += delta; renderResult(text); });
     const msg = await currentStream.finalMessage();
@@ -258,7 +348,8 @@ $("go").onclick = async () => {
       setStatus("이 요청은 처리할 수 없다고 응답했어요. 특징 문구를 바꿔 다시 시도해 보세요.", true);
     } else {
       setStatus(msg.stop_reason === "max_tokens" ? "길이 제한으로 잘렸어요. 개수를 줄여 보세요." : "완료 ✓ 마음에 안 들면 한 번 더 누르면 다른 버전이 나와요.");
-      history.unshift({ item: $("item").value.trim(), text, at: Date.now() });
+      const found = (text.match(/^아이템:\s*([^\n—-]+)/m) || [])[1];
+      history.unshift({ item: $("item").value.trim() || (found || "영상 아이템").trim(), text, at: Date.now() });
       history = history.slice(0, 100); save(LS.hist, history); renderHistory();
     }
   } catch (e) {
