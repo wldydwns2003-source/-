@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쇼츠 대본 생성기</title>
+<style>
+  :root { --bg: #0f1115; --panel: #181b22; --panel2: #20242d; --line: #2c313c;
+    --text: #e8eaf0; --muted: #9aa1ae; --accent: #ff3b5c; --accent2: #25d3c4; --good: #3ddc84; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 16px 60px; }
+  h1 { margin: 0; font-size: 20px; } h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 4px 0 14px; font-size: 13px; }
+  .sub a { color: var(--accent2); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { margin: 0 0 6px; font-size: 15px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 10px; font-size: 14px; font-family: inherit; }
+  textarea { min-height: 80px; resize: vertical; line-height: 1.5; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 14px; cursor: pointer; font-size: 14px; font-family: inherit; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; padding: 12px 18px; font-size: 15px; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .small { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  details summary { cursor: pointer; font-weight: 600; }
+  .ex { border-top: 1px solid var(--line); padding: 8px 0; display: flex; gap: 8px; align-items: flex-start; }
+  .ex .t { flex: 1; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .ex .t b { color: var(--text); }
+  .ex button { padding: 4px 8px; font-size: 12px; }
+  .status { margin-top: 10px; color: var(--muted); font-size: 13px; white-space: pre-wrap; }
+  .status.err { color: var(--accent); }
+  .out { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; }
+  .out pre { white-space: pre-wrap; word-break: keep-all; margin: 0; font-family: inherit; font-size: 15px; line-height: 1.7; }
+  .out .btns { margin-top: 8px; }
+  .hist { border-top: 1px solid var(--line); padding: 8px 0; font-size: 13px; }
+  .hist .h { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; }
+  .hist pre { white-space: pre-wrap; font-family: inherit; color: var(--muted); margin: 6px 0 0; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✍️ <span>쇼츠 대본</span> 생성기</h1>
+  <div class="sub">아이템만 넣으면 내 쇼츠 말투 그대로 대본을 써 줍니다. · <a href="../index.html">← 아이템 검색기</a></div>
+
+  <div class="card">
+    <h2>1. 아이템</h2>
+    <div class="row">
+      <div><label>아이템 이름 *</label><input id="item" type="text" placeholder="예) 다이소 실리콘 배수구 거름망"></div>
+      <div><label>구매처</label><input id="shop" type="text" value="다이소" placeholder="다이소 / 쿠팡 / 올리브영 ..."></div>
+    </div>
+    <label>특징 · 사용법 · 장점 (아는 만큼, 짧게 적어도 됨)</label>
+    <textarea id="feat" placeholder="예) 싱크대 배수구에 끼우기만 하면 음식물 찌꺼기 걸러줌, 실리콘이라 뒤집어서 털면 끝, 냄새 차단"></textarea>
+    <div class="row">
+      <div><label>등장인물 (비우면 AI가 고름)</label>
+        <select id="who">
+          <option value="">자동</option><option>장모님</option><option>와이프</option><option>친구</option>
+          <option>30년 경력 사장님/기사님 (전문가)</option><option>삼남매 키우는 우리 집</option>
+        </select></div>
+      <div><label>대본 개수</label>
+        <select id="count"><option>1</option><option selected>3</option><option>5</option></select></div>
+      <div><label>마무리 멘트</label>
+        <select id="cta">
+          <option>자세한 꿀팁은 제품 사진을 눌러 보세요</option>
+          <option>제품 사진을 눌러 보세요</option>
+          <option>다이소보다 더 싼 곳 찾아왔으니 제품 사진을 눌러 보세요</option>
+        </select></div>
+    </div>
+    <label>추가 요청 (선택)</label>
+    <input id="extra" type="text" placeholder="예) 겨울 느낌으로, 가격 강조, 반전 넣어줘">
+    <div class="btns">
+      <button class="primary" id="go">대본 만들기</button>
+      <button id="stop" class="hidden">중지</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div id="result"></div>
+  </div>
+
+  <div class="card">
+    <details id="exBox">
+      <summary>2. 내 대본 예시 (말투 학습용) — <span id="exCount"></span>개</summary>
+      <p class="small">여기 있는 대본의 말투·구조·길이를 그대로 따라 씁니다. 잘 터진 대본을 계속 추가하면 결과가 더 비슷해져요. 브라우저에만 저장됩니다.</p>
+      <label>제목</label><input id="exTitle" type="text" placeholder="예) 30년 세탁소 사장님이 알려준 운동화 세탁 꿀팁">
+      <label>대본</label><textarea id="exBody" placeholder="대본 전체를 붙여넣기"></textarea>
+      <div class="btns"><button id="exAdd">예시 추가</button><button id="exReset">기본 예시로 되돌리기</button></div>
+      <div id="exList"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>3. 만든 대본 기록</summary>
+      <div class="btns"><button id="histClear">기록 지우기</button></div>
+      <div id="histList"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <details id="keyBox">
+      <summary>⚙️ Claude API 키</summary>
+      <p class="small">
+        1) <b>console.anthropic.com</b> 가입 → 결제수단 등록(크레딧 충전)<br>
+        2) Settings → API Keys → Create Key → 복사해서 아래에 붙여넣기<br>
+        키는 이 브라우저(localStorage)에만 저장되고 Anthropic 서버로만 전송됩니다. 대본 3개 한 번 만드는 데 대략 몇십 원 수준입니다.
+      </p>
+      <label>API 키</label><input id="key" type="password" placeholder="sk-ant-...">
+      <div class="btns"><button id="keySave">저장</button><span class="small" id="keyMsg"></span></div>
+    </details>
+  </div>
+</div>
+
+<script type="module">
+const DEFAULT_EXAMPLES = [
+  { t: "40년 된 구축아파트를 신축처럼 만든 청소 비밀", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 얼마 전 40년 된 구축 아파트로 이사 간 친구네 놀러 갔는데 집안이 신축처럼 번쩍번쩍하길래 입주 청소 어디에 맡겼냐고 물어보니까 이걸로 혼자서 다 한 거라며 쓱 보여 주는데 와 갖다 대기만 해도 기름에 젖은 묵은 때가 구정물처럼 쫙쫙 흘러나오는 게 속이 다 뻥 뚫리는 거 있죠 자세한 꿀팁은 제품 사진을 눌러 보세요" },
+  { t: "다이소 가면 무조건 담아오세요! 30년 세탁소 장모님이 알려준 흰옷 세탁 꿀팁", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 얼마 전 와이프가 누레진 흰옷 빨래한다고 대야에 과탄산을 풀고 있는데 30년 세탁소 하신 장모님께서 아직도 과탄산 쓰냐며 당장 이거로 하라는 거예요 물에 한 숟갈 풀고 딱 10분 두니까 시커먼 발바닥부터 목때까지 땟국물이 쫙쫙 빠지면서 새하얘지는데 자세한 꿀팁은 제품 사진을 눌러 보세요" },
+  { t: "다이소보다 저렴한 패딩 얼룩 제거 꿀템", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 장모님이 아끼시는 패딩이 시커멓게 얼룩져서 드라이 맡긴다고 하니까 한 번 맡길 때마다 만 원이 훌쩍 넘는데 돈이 썩어나냐면서 이걸 주시는 거예요 물티슈처럼 한 장 딱 뽑아서 쓱 훑어 주니까 작년부터 있던 찌든 때랑 와이프 하얀 패딩에 묻은 화장품 자국까지 귀신같이 싹 지워지던데 다이소보다 더 싼 곳 찾아왔으니 제품 사진을 눌러 보세요" },
+  { t: "30년 세탁소 사장님이 알려준 흰 빨래 세탁 비법", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 삼남매 패딩 소매랑 양말 찌든 때가 손목이 빠지게 문질러도 절대 안 빠져서 세탁소에 갔거든요 30년 베테랑 사장님이 피식 웃더니 영업 비밀이라며 찌든 때 전용 비누를 하나 주시는 거예요 근데 이게 진짜 신기한 게 삶아 보고 과산화소다에 담가도 안 빠지던 묵은 때가 살살 비벼도 시커멓게 쫙쫙 빠지던데 자세한 꿀팁은 제품 사진을 눌러 보세요" },
+  { t: "다이소에서 품절대란 미용실 갈 돈 아껴주는 꿀템", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 얼마 전 와이프랑 친구 결혼식장 가는데 머리가 산발인 채로 차에 타는 거예요 그러더니 가방에서 이걸 꺼내서 쓱쓱 빗으니까 곱슬거리던 머리가 매직한 것처럼 쫙 펴지는 거 있죠 죽어 있던 볼륨도 살아나고 머리끝을 살짝 말아 주니 자연스럽게 컬까지 잡히던데 미용실 갈 돈도 굳고 결혼식도 안 늦겠지 하면서 씩 웃더라고요 제품 사진을 눌러 보세요" },
+  { t: "세탁기 기사님이 알려준 다이소 세탁기 청소 꿀팁", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 통세척을 돌려도 빨래에서 썩은 내가 나서 업체를 불렀는데 3년 넘은 세탁기는 물로만 돌리면 세탁조 뒷면에 곰팡이 때가 절대 안 벗겨진다는 거예요 다이소 이거 한 스푼에 소주 한 컵 붓고 헌 수건 한 장 넣어 돌리라고 해서 바로 따라 했더니 수건에 시커먼 찌든 때가 덕지덕지 묻어 나오는데 여태 이 썩은 물에 빨래했다니 소름이 쫙 돋더라고요 이젠 빨래가 뽀송하고 냄새도 싹 사라졌는데 자세한 꿀팁은 제품 사진을 눌러 보세요" },
+  { t: "30년 세탁소 사장님이 알려준 운동화 세탁 꿀팁", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 우리 집 삼남매 운동화가 시커메져서 아무리 닦아도 안 지워지길래 갖다 버리려 했거든요 감사하게도 단골 세탁소 사장님이 애들 키우려면 돈 아끼라고 이걸 주시더라고요 그동안 저는 물에 세제 풀어서 땀 뻘뻘 흘리며 닦았는데 와 이건 물 한 방울 없이 쓱쓱 문지르면 바로 깨끗해지는 거 있죠 방수 코팅에 탈취 효과까지 있다길래 와이프 구두랑 가방까지 싹 닦아 줬는데 자세한 꿀팁은 제품 사진을 눌러 보세요" },
+  { t: "다이소 가면 무조건 담아 와야 하는 주방 꿀템", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 장모님께서 손목이 아파서 칼질하는 게 힘드시다길래 30년 동안 한식당 하신 이모님께 여쭤봤더니 이걸 주시는 거예요 버튼만 눌러 주면 도마 꺼낼 필요 없이 야채들을 착착착 썰어 주는데 이게 대박인 게 통만 갈아 끼우면 마늘이나 고기도 순식간에 다져 주더라고요 세척도 간편하고 너무 편하다며 장모님께서 엄청 좋아하시는 거 있죠 제품 사진을 눌러 보세요" },
+  { t: "다이소 가면 무조건 담아오세요🔥 틈새 청소 끝판왕", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 얼마 전 장모님께서 구석진 틈새 닦으시다가 한숨을 푹 쉬시길래 바로 이걸 주문해 드렸거든요 와 길이가 쭉 연장되니까 청소기 못 들어가는 후미진 곳부터 천장까지 찌든 먼지를 싹 긁어내 버리는데 화장실 청소할 때도 다른 청소 도구는 다 갖다 버리시고 이거 하나로 허리 쭉 펴고 청소하신다며 하나 더 주문하시네요 제품 사진을 눌러 보세요" },
+  { t: "다이소 가면 무조건 담아오세요🔥 싱크대 물기 잡는 생활꿀템", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 장모님이 설거지하실 때마다 싱크대 주변 물기를 안 닦으시는 거예요 그러면 곰팡이 범벅 되니까 이거 한번 써 보시라고 주문해 드렸거든요 수전에 맞춰서 끼워만 주면 물도 시원하게 잘 빠져서 수세미나 컵 건조할 때도 기가 막히던데 근데 이게 대박인 게 화장실에서도 활용도가 미쳤더라고요 제품 사진을 눌러 보세요" },
+  { t: "다이소 가면 무조건 사야 하는 눈화장 꿀템", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 장모님이 아래 속눈썹은 손 떨려서 못 그리겠다고 하셔서 청담샵 원장님께 배운 와이프가 이걸로 콕 찍어 드렸거든요 어 어떻게 이렇게 한 번에 눈이 커지니 하시며 화들짝 놀라시는 거 있죠 양쪽이 똑같이 찍히는데 주름에 끼거나 번지지도 않는다며 소녀처럼 활짝 웃으시더라고요 제품 사진을 눌러 보세요" },
+  { t: "다이소 가면 이거 무조건 사세요", b: "아니 여러분 다이소 가면 이거 무조건 담아오세요 장모님이 연세가 되시면서 손이 조금씩 떨리시니까 일반 눈썹칼 쓰실 때마다 자꾸 피를 보셔서 마음이 쓰이더라고요 메이크업샵 하는 친구한테 물어봤더니 요즘 이게 품절 대란이라며 장모님 갖다 드리라고 챙겨 주더라고요 화장한 상태에서도 눈썹에 대고 쓱쓱 문질러만 주면 칼날이 피부에 안 닿아서 자극 없이 잔털만 싹 밀리는데 순식간에 깔끔해져서 웃음만 나오더라고요 제가 먼저 써 보니까 턱이랑 인중 잔털 밀 때도 기가 막히던데 장모님도 이제 다칠 일 없다며 참 좋아하시네요 제품 사진을 눌러 보세요" },
+];
+
+const SYSTEM_PROMPT = `너는 한국 유튜브 쇼핑 쇼츠(15~30초) 대본 작가다. 사용자가 준 "내 대본 예시"의 말투·구조·길이·리듬을 그대로 복제해서, 새 아이템용 대본을 쓴다.
+
+[이 채널 대본의 공식 — 예시에서 뽑은 것]
+1. 첫 문장은 항상 고정 훅: "아니 여러분 {구매처} 가면 이거 무조건 담아오세요" (구매처가 다이소가 아니면 그 이름으로 바꾼다)
+2. 가족·지인 에피소드로 바로 들어간다: 장모님, 와이프, 친구, 삼남매 키우는 우리 집 등. 화자는 "사위이자 남편"인 남자.
+3. 생활 속 구체적인 문제 상황 + 감정 (한숨, 손목이 아프다, 돈이 아깝다, 냄새가 난다 등). 돈/시간 낭비 포인트가 있으면 넣는다.
+4. 권위 있는 사람이 이걸 건네주거나 알려준다: "30년 세탁소 사장님", "청담샵 원장님", "세탁기 기사님", "30년 한식당 하신 이모님" 같은 경력+직업. "영업 비밀이라며", "피식 웃더니", "아직도 그거 쓰냐며" 같은 장면 묘사.
+5. 사용 장면을 의성어·의태어로 생생하게: 쓱쓱, 쫙쫙, 싹, 콕, 착착착, 번쩍번쩍, 귀신같이, 시커먼 땟국물이 쫙쫙. 결과를 눈에 보이게 쓴다.
+6. 가능하면 "근데 이게 대박인 게 ~" / "근데 이게 진짜 신기한 게 ~" 로 두 번째 활용법이나 반전 하나.
+7. 등장인물의 리액션 한 줄 (활짝 웃으시더라고요, 하나 더 주문하시네요, 소름이 쫙 돋더라고요).
+8. 마지막은 지정된 마무리 멘트로 끝낸다.
+
+[형식 규칙]
+- 문장부호 거의 없이 말하듯 이어지는 한 문단. 구어체(~거예요, ~거 있죠, ~더라고요, ~던데).
+- 길이는 예시와 비슷하게 공백 포함 180~300자. 절대 길게 늘이지 않는다.
+- 맞춤법은 올바르게 (예시는 자동자막이라 오타가 있을 수 있음).
+- 사용자가 준 특징만 근거로 쓰고, 효능·수치·가격을 지어내지 않는다. 의학적 효과나 "100% 제거" 같은 과장 단정은 쓰지 않는다.
+- 여러 개를 요청받으면 등장인물·권위자·문제 상황을 서로 다르게 바꿔 쓴다.
+
+[출력 형식] 대본마다 아래 형식으로만 출력하고, 앞뒤에 다른 설명은 쓰지 않는다. 대본 사이는 "---" 한 줄로 구분.
+제목: (예시 제목 스타일. 권위자/결과/구매처를 넣고 40자 이내)
+대본: (한 문단)
+자막:
+(캡컷 자막용으로 대본을 8~14자 정도씩 끊어 한 줄에 하나)`;
+
+const $ = (id) => document.getElementById(id);
+const LS = { key: "sg_api_key", ex: "sg_examples", hist: "sg_history" };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+let examples = load(LS.ex, null) || DEFAULT_EXAMPLES.slice();
+let history = load(LS.hist, []);
+let currentStream = null;
+
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function renderExamples() {
+  $("exCount").textContent = examples.length;
+  $("exList").innerHTML = examples.map((e, i) =>
+    `<div class="ex"><div class="t"><b>${esc(e.t || "(제목 없음)")}</b><br>${esc(e.b)}</div><button data-i="${i}">삭제</button></div>`).join("");
+  $("exList").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    examples.splice(+b.dataset.i, 1); save(LS.ex, examples); renderExamples();
+  });
+}
+$("exAdd").onclick = () => {
+  const b = $("exBody").value.trim(); if (!b) return;
+  examples.unshift({ t: $("exTitle").value.trim(), b }); save(LS.ex, examples);
+  $("exTitle").value = ""; $("exBody").value = ""; renderExamples();
+};
+$("exReset").onclick = () => {
+  if (!confirm("추가한 예시를 지우고 기본 예시 12개로 되돌릴까요?")) return;
+  examples = DEFAULT_EXAMPLES.slice(); save(LS.ex, examples); renderExamples();
+};
+
+function renderHistory() {
+  $("histList").innerHTML = history.map((h, i) =>
+    `<div class="hist"><div class="h" data-i="${i}"><b>${esc(h.item)}</b><span class="small">${new Date(h.at).toLocaleString("ko-KR")}</span></div><pre class="hidden">${esc(h.text)}</pre></div>`).join("") || `<p class="small">아직 없음</p>`;
+  $("histList").querySelectorAll(".h").forEach((el) => el.onclick = () => el.nextElementSibling.classList.toggle("hidden"));
+}
+$("histClear").onclick = () => { if (confirm("기록을 모두 지울까요?")) { history = []; save(LS.hist, history); renderHistory(); } };
+
+$("key").value = localStorage.getItem(LS.key) || "";
+if (!$("key").value) $("keyBox").open = true;
+$("keySave").onclick = () => { localStorage.setItem(LS.key, $("key").value.trim()); $("keyMsg").textContent = "저장됨 ✓"; };
+
+function setStatus(msg, err = false) { $("status").textContent = msg; $("status").className = "status" + (err ? " err" : ""); }
+
+function renderResult(text) {
+  const parts = text.split(/\n-{3,}\n/).map((s) => s.trim()).filter(Boolean);
+  $("result").innerHTML = parts.map((p, i) => `<div class="out"><pre>${esc(p)}</pre>
+    <div class="btns"><button data-k="all" data-i="${i}">전체 복사</button><button data-k="body" data-i="${i}">대본만 복사</button><button data-k="sub" data-i="${i}">자막만 복사</button></div></div>`).join("");
+  $("result").querySelectorAll("button").forEach((b) => b.onclick = async () => {
+    const p = parts[+b.dataset.i];
+    let t = p;
+    if (b.dataset.k === "body") t = (p.match(/대본:\s*([\s\S]*?)(?:\n자막:|$)/) || [, p])[1].trim();
+    if (b.dataset.k === "sub") t = (p.match(/자막:\s*([\s\S]*)$/) || [, p])[1].trim();
+    await navigator.clipboard.writeText(t); b.textContent = "복사됨 ✓"; setTimeout(() => renderResult(text), 1200);
+  });
+}
+
+function buildUserPrompt() {
+  const exText = examples.map((e, i) => `<예시${i + 1}>\n제목: ${e.t}\n대본: ${e.b}\n</예시${i + 1}>`).join("\n\n");
+  return `<내 대본 예시>\n${exText}\n</내 대본 예시>
+
+위 예시와 똑같은 말투·구조·길이로 아래 아이템 대본을 ${$("count").value}개 써 줘.
+
+아이템: ${$("item").value.trim()}
+구매처: ${$("shop").value.trim() || "다이소"}
+특징·사용법: ${$("feat").value.trim() || "(따로 없음 — 아이템 이름으로 알 수 있는 일반적인 사용법만 쓰고 지어내지 말 것)"}
+등장인물: ${$("who").value || "자동 (대본마다 다르게)"}
+마무리 멘트: ${$("cta").value}
+${$("extra").value.trim() ? "추가 요청: " + $("extra").value.trim() : ""}`;
+}
+
+let AnthropicSDK = null;
+async function getSDK() {
+  if (!AnthropicSDK) AnthropicSDK = (await import("https://esm.sh/@anthropic-ai/sdk@latest")).default;
+  return AnthropicSDK;
+}
+
+$("go").onclick = async () => {
+  const apiKey = localStorage.getItem(LS.key) || $("key").value.trim();
+  if (!apiKey) { $("keyBox").open = true; return setStatus("먼저 맨 아래 ⚙️ 에서 Claude API 키를 저장하세요.", true); }
+  if (!$("item").value.trim()) return setStatus("아이템 이름을 입력하세요.", true);
+
+  $("go").disabled = true; $("stop").classList.remove("hidden"); $("result").innerHTML = "";
+  setStatus("대본 쓰는 중... (보통 10~30초)");
+  let text = "";
+  try {
+    const Anthropic = await getSDK();
+    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+    currentStream = client.beta.messages.stream({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      thinking: { type: "adaptive" },
+      output_config: { effort: "medium" },
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: SYSTEM_PROMPT,
+      messages: [{ role: "user", content: buildUserPrompt() }],
+    });
+    currentStream.on("text", (delta) => { text += delta; renderResult(text); });
+    const msg = await currentStream.finalMessage();
+    if (msg.stop_reason === "refusal") {
+      setStatus("이 요청은 처리할 수 없다고 응답했어요. 특징 문구를 바꿔 다시 시도해 보세요.", true);
+    } else {
+      setStatus(msg.stop_reason === "max_tokens" ? "길이 제한으로 잘렸어요. 개수를 줄여 보세요." : "완료 ✓ 마음에 안 들면 한 번 더 누르면 다른 버전이 나와요.");
+      history.unshift({ item: $("item").value.trim(), text, at: Date.now() });
+      history = history.slice(0, 100); save(LS.hist, history); renderHistory();
+    }
+  } catch (e) {
+    const s = e?.status;
+    const msg = e?.name === "APIUserAbortError" ? "중지했어요."
+      : s === 401 ? "API 키가 올바르지 않아요. ⚙️ 에서 다시 확인하세요."
+      : s === 400 && /credit/i.test(e.message) ? "API 크레딧이 부족해요. console.anthropic.com 에서 충전하세요."
+      : s === 429 ? "요청이 너무 많아요. 잠시 후 다시 시도하세요."
+      : s === 529 || s === 503 ? "Claude 서버가 혼잡해요. 잠시 후 다시 시도하세요."
+      : "오류: " + (e?.message || e);
+    setStatus(msg, e?.name !== "APIUserAbortError");
+  } finally {
+    currentStream = null; $("go").disabled = false; $("stop").classList.add("hidden");
+  }
+};
+$("stop").onclick = () => currentStream?.abort();
+
+renderExamples(); renderHistory();
+</script>
+</body>
+</html>
